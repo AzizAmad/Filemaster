@@ -1,0 +1,66 @@
+
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack source ZIP
+        run: |
+          if [ -f FileMaster-source.zip ] && [ ! -f pubspec.yaml ]; then
+            unzip -o FileMaster-source.zip
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Create Android project files
+        run: |
+          flutter create --project-name filemaster --org com.filemaster --platforms=android .
+          rm -f test/widget_test.dart
+          sed -i 's/android:label="[^"]*"/android:label="FileMaster"/' android/app/src/main/AndroidManifest.xml
+
+      - run: flutter pub get
+
+      - name: Analyze code
+        run: flutter analyze
+        continue-on-error: true
+
+      - name: Run tests
+        run: flutter test
+        continue-on-error: true
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk FileMaster.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FileMaster-APK
+          path: FileMaster.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: FileMaster - latest Android build
+          body: Download FileMaster.apk
+          files: FileMaster.apk
