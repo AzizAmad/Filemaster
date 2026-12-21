@@ -39,7 +39,7 @@ jobs:
           flutter create --project-name filemaster --org com.filemaster --platforms=android .
           rm -f test/widget_test.dart
 
-          - name: Set Android compile SDK to 36
+        - name: Set Android compile SDK to 36
         run: |
           python3 - <<'PY'
           import re
