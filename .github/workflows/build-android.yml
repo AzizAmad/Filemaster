@@ -1,3 +1,4 @@
+```yaml
 name: Build FileMaster Android APK
 
 on:
@@ -39,7 +40,7 @@ jobs:
           flutter create --project-name filemaster --org com.filemaster --platforms=android .
           rm -f test/widget_test.dart
 
-        - name: Set Android compile SDK to 36
+      - name: Set Android compile SDK to 36
         run: |
           python3 - <<'PY'
           import re
@@ -79,6 +80,7 @@ jobs:
               raise SystemExit("ERROR: Could not update compileSdk to 36")
 
           PY
+
       - name: Set app label
         run: |
           sed -i 's/android:label="[^"]*"/android:label="FileMaster"/' android/app/src/main/AndroidManifest.xml
@@ -109,3 +111,4 @@ jobs:
           name: FileMaster Android APK
           body: FileMaster latest Android build
           files: FileMaster.apk
+```
