@@ -1,4 +1,3 @@
-
 name: Build Android APK
 
 on:
@@ -12,6 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -31,13 +31,55 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Create Android project files
+      - name: Create Android project
         run: |
           flutter create --project-name filemaster --org com.filemaster --platforms=android .
           rm -f test/widget_test.dart
+
+      - name: Set Android compile SDK to 36
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          files = [
+              Path("android/app/build.gradle"),
+              Path("android/app/build.gradle.kts")
+          ]
+
+          changed = False
+
+          for path in files:
+              if not path.exists():
+                  continue
+
+              text = path.read_text()
+
+              text, count1 = re.subn(
+                  r'(compileSdk\s*=\s*)(flutter\.compileSdkVersion|\d+)',
+                  r'\g<1>36', text
+              )
+
+              text, count2 = re.subn(
+                  r'(compileSdkVersion\s+)\d+',
+                  r'\g<1>36', text
+              )
+
+              if count1 + count2:
+                  path.write_text(text)
+                  print("Updated:", path)
+                  changed = True
+
+          if not changed:
+              raise SystemExit("Could not find compileSdk setting")
+          PY
+
+      - name: Set app label
+        run: |
           sed -i 's/android:label="[^"]*"/android:label="FileMaster"/' android/app/src/main/AndroidManifest.xml
 
-      - run: flutter pub get
+      - name: Install dependencies
+        run: flutter pub get
 
       - name: Analyze code
         run: flutter analyze
